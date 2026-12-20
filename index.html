@@ -304,6 +304,14 @@
       if (error) alert('Erro ao entrar com Google: ' + error.message);
     }
 
+    async function signInWithApple() {
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'apple',
+    options: { redirectTo: window.location.origin + window.location.pathname }
+  });
+  if (error) alert('Erro ao entrar com Apple: ' + error.message);
+}
+
     async function signOut() {
       await sb.auth.signOut();
       window.location.href = window.location.pathname;
