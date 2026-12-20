@@ -168,7 +168,16 @@
         <input type="hidden" id="edit-product-id" />
         <div>
           <label class="block text-xs font-semibold text-stone-700 mb-1">Link de afiliado</label>
-          <input id="prod-url" type="url" required placeholder="https://..." class="w-full px-3.5 py-2.5 text-sm bg-cream/60 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose/40" />
+          <div class="flex gap-2">
+            <input id="prod-url" type="url" required placeholder="https://..." class="flex-1 min-w-0 px-3.5 py-2.5 text-sm bg-cream/60 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose/40" />
+            <button type="button" id="btn-extract" onclick="extractProductData()" class="shrink-0 bg-stone-800 hover:bg-stone-700 text-white text-xs font-semibold px-3.5 rounded-xl transition">
+              Extrair
+            </button>
+          </div>
+          <p id="extract-status" class="text-[11px] text-stone-500 mt-1 hidden"></p>
+        </div>
+        <div id="prod-preview-wrap" class="hidden">
+          <img id="prod-preview-img" src="" class="w-full h-36 object-cover rounded-xl border border-stone-200" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-stone-700 mb-1">Título do produto</label>
@@ -502,6 +511,8 @@
 
     // ====== PRODUTOS ======
     function openProductModal(id = null) {
+      document.getElementById('extract-status').classList.add('hidden');
+      document.getElementById('prod-preview-wrap').classList.add('hidden');
       document.getElementById('edit-product-id').value = id || '';
       document.getElementById('prod-image-file').value = '';
       if (id) {
@@ -526,6 +537,64 @@
       document.getElementById('product-modal').classList.remove('hidden');
     }
     function closeProductModal() { document.getElementById('product-modal').classList.add('hidden'); }
+
+    async function extractProductData() {
+      const urlInput = document.getElementById('prod-url').value.trim();
+      const statusEl = document.getElementById('extract-status');
+      const btn = document.getElementById('btn-extract');
+
+      if (!urlInput) {
+        statusEl.textContent = 'Cole um link primeiro.';
+        statusEl.className = 'text-[11px] text-amber-600 mt-1';
+        statusEl.classList.remove('hidden');
+        return;
+      }
+
+      // Detecta a loja automaticamente pela URL
+      const lower = urlInput.toLowerCase();
+      const storeSelect = document.getElementById('prod-store');
+      if (lower.includes('shopee') || lower.includes('shope.ee')) storeSelect.value = 'Shopee';
+      else if (lower.includes('temu')) storeSelect.value = 'Temu';
+      else if (lower.includes('shein')) storeSelect.value = 'Shein';
+      else if (lower.includes('amazon') || lower.includes('amzn')) storeSelect.value = 'Amazon';
+      else if (lower.includes('mercadolivre') || lower.includes('mercadolibre') || lower.includes('meli.la')) storeSelect.value = 'Mercado Livre';
+
+      btn.disabled = true;
+      btn.textContent = '...';
+      statusEl.textContent = 'Buscando dados do anúncio...';
+      statusEl.className = 'text-[11px] text-stone-500 mt-1';
+      statusEl.classList.remove('hidden');
+
+      try {
+        const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(urlInput)}`);
+        const json = await res.json();
+
+        if (json.status === 'success' && json.data) {
+          const { title, description, image } = json.data;
+          if (title && !document.getElementById('prod-title').value) {
+            document.getElementById('prod-title').value = title.slice(0, 120);
+          }
+          if (description && !document.getElementById('prod-desc').value) {
+            document.getElementById('prod-desc').value = description.slice(0, 160);
+          }
+          if (image && image.url) {
+            document.getElementById('prod-image-url').value = image.url;
+            document.getElementById('prod-preview-img').src = image.url;
+            document.getElementById('prod-preview-wrap').classList.remove('hidden');
+          }
+          statusEl.textContent = 'Dados carregados! Confira e ajuste se precisar.';
+          statusEl.className = 'text-[11px] text-emerald-600 mt-1';
+        } else {
+          throw new Error('Sem dados');
+        }
+      } catch (err) {
+        statusEl.textContent = 'Não foi possível extrair automaticamente (a loja bloqueou). Preencha manualmente ou envie a foto.';
+        statusEl.className = 'text-[11px] text-amber-600 mt-1';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Extrair';
+      }
+    }
 
     function fileToBase64(file) {
       return new Promise((resolve, reject) => {
