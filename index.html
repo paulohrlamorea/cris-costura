@@ -606,30 +606,54 @@
         const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(urlInput)}`);
         const json = await res.json();
 
+        let cleanTitle = '';
+        let shortDesc = '';
+
         if (json.status === 'success' && json.data) {
           const { title, description } = json.data;
+          const rawTitle = (title || '').trim();
+          const isGenericShopee = /shopee\s*brasil\s*\|\s*ofertas|compre\s*online/i.test(rawTitle);
 
-          // Limpa o nome da loja do final do título
-          const cleanTitle = (title || '')
-            .replace(/\s*[\|\-–—]\s*(Shopee(\s+Brasil)?|Temu|Shein(\s+Brasil)?|Amazon(\.com\.br)?|Mercado\s*Livre).*$/i, '')
-            .trim();
-
-          // Limpa espaços extras e encurta a descrição para ficar breve
-          const cleanDesc = (description || '')
-            .replace(/\s+/g, ' ')
-            .trim();
-          const shortDesc = cleanDesc.length > 90
-            ? cleanDesc.slice(0, 90).replace(/\s+\S*$/, '') + '...'
-            : cleanDesc;
-
-          if (cleanTitle) {
-            document.getElementById('prod-title').value = cleanTitle.slice(0, 80);
-          }
-          if (shortDesc) {
-            document.getElementById('prod-desc').value = shortDesc;
+          if (!isGenericShopee) {
+            cleanTitle = rawTitle
+              .replace(/\s*[\|\-–—]\s*(Shopee(\s+Brasil)?|Temu|Shein(\s+Brasil)?|Amazon(\.com\.br)?|Mercado\s*Livre).*$/i, '')
+              .trim();
           }
 
-          statusEl.textContent = 'Título e descrição carregados!';
+          const cleanDesc = (description || '').replace(/\s+/g, ' ').trim();
+          if (cleanDesc && !/ofertas incríveis|melhores preços|frete grátis na shopee/i.test(cleanDesc)) {
+            shortDesc = cleanDesc.length > 90
+              ? cleanDesc.slice(0, 90).replace(/\s+\S*$/, '') + '...'
+              : cleanDesc;
+          }
+        }
+
+        // Plano B: se a loja bloqueou (ex.: Shopee), lê o nome direto do link!
+        if (!cleanTitle) {
+          try {
+            const path = decodeURIComponent(new URL(urlInput).pathname);
+            const slug = path
+              .replace(/^\/+|\/+$/g, '')
+              .replace(/-?i\.\d+\.\d+.*$/i, '')
+              .replace(/[-_]+/g, ' ')
+              .trim();
+            if (slug && slug.length > 3 && !/^[a-z0-9]{4,10}$/i.test(slug)) {
+              cleanTitle = slug.charAt(0).toUpperCase() + slug.slice(1);
+            }
+          } catch (_) {}
+        }
+
+        if (cleanTitle) {
+          document.getElementById('prod-title').value = cleanTitle.slice(0, 80);
+        }
+        if (shortDesc) {
+          document.getElementById('prod-desc').value = shortDesc;
+        }
+
+        if (cleanTitle || shortDesc) {
+          statusEl.textContent = shortDesc
+            ? 'Título e descrição carregados!'
+            : 'Título extraído do link! Complete a descrição se quiser.';
           statusEl.className = 'text-[11px] text-emerald-600 mt-1';
         } else {
           throw new Error('Sem dados');
