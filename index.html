@@ -147,6 +147,7 @@
           <label class="block text-xs font-semibold text-stone-700 mb-1">Layout da vitrine</label>
           <select id="prof-layout" class="w-full px-3.5 py-2.5 text-sm bg-cream/60 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose/40">
             <option value="standard">Padrão (Lista vertical)</option>
+            <option value="cards">Destaque (Cards grandes)</option>
             <option value="custom">Personalizado (Grade 2 colunas)</option>
           </select>
         </div>
@@ -408,6 +409,33 @@
               <div class="grid grid-cols-2 gap-1.5 mt-2 pt-2 border-t border-stone-100">
                 <button onclick="openProductModal(${p.id})" class="text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 py-1 rounded-lg">Editar</button>
                 <button onclick="deleteProduct(${p.id})" class="text-[11px] font-semibold bg-red-50 hover:bg-red-100 text-red-600 py-1 rounded-lg">Excluir</button>
+              </div>` : ''}
+          </div>
+        `).join('');
+      } else if (profile.layout === 'cards') {
+        container.className = 'w-full mt-6 space-y-4';
+        container.innerHTML = products.map(p => `
+          <div class="bg-white rounded-3xl overflow-hidden border border-stone-100 shadow-sm">
+            <a href="${p.url}" target="_blank" onclick="registerClick(${p.id})" class="block">
+              ${p.image_url
+                ? `<img src="${p.image_url}" class="w-full h-48 object-cover" />`
+                : `<div class="w-full h-40 bg-rose-soft text-rose flex items-center justify-center font-semibold text-sm">${p.store}</div>`}
+              <div class="p-4">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="font-semibold text-sm text-stone-800">${p.title}</h3>
+                  <span style="background-color:${profile.color}" class="shrink-0 text-[11px] font-bold text-white px-2.5 py-1 rounded-full">Ver</span>
+                </div>
+                ${p.description ? `<p class="text-xs text-stone-500 mt-1">${p.description}</p>` : ''}
+                <div class="flex items-center justify-between mt-3">
+                  ${p.price ? `<span class="text-sm font-bold text-stone-800">R$ ${p.price}</span>` : `<span class="text-xs text-stone-400">Confira na loja</span>`}
+                  <span class="text-[11px] text-stone-400">${p.store}${isAdmin ? ` • ${p.clicks || 0} cliques` : ''}</span>
+                </div>
+              </div>
+            </a>
+            ${isAdmin ? `
+              <div class="flex justify-end gap-2 px-4 pb-3 pt-2 border-t border-stone-100">
+                <button onclick="openProductModal(${p.id})" class="text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 px-3 py-1 rounded-lg">Editar</button>
+                <button onclick="deleteProduct(${p.id})" class="text-[11px] font-semibold bg-red-50 hover:bg-red-100 text-red-600 px-3 py-1 rounded-lg">Excluir</button>
               </div>` : ''}
           </div>
         `).join('');
