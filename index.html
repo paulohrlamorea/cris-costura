@@ -570,19 +570,29 @@
         const json = await res.json();
 
         if (json.status === 'success' && json.data) {
-          const { title, description, image } = json.data;
-          if (title && !document.getElementById('prod-title').value) {
-            document.getElementById('prod-title').value = title.slice(0, 120);
+          const { title, description } = json.data;
+
+          // Limpa o nome da loja do final do título
+          const cleanTitle = (title || '')
+            .replace(/\s*[\|\-–—]\s*(Shopee(\s+Brasil)?|Temu|Shein(\s+Brasil)?|Amazon(\.com\.br)?|Mercado\s*Livre).*$/i, '')
+            .trim();
+
+          // Limpa espaços extras e encurta a descrição para ficar breve
+          const cleanDesc = (description || '')
+            .replace(/\s+/g, ' ')
+            .trim();
+          const shortDesc = cleanDesc.length > 90
+            ? cleanDesc.slice(0, 90).replace(/\s+\S*$/, '') + '...'
+            : cleanDesc;
+
+          if (cleanTitle) {
+            document.getElementById('prod-title').value = cleanTitle.slice(0, 80);
           }
-          if (description && !document.getElementById('prod-desc').value) {
-            document.getElementById('prod-desc').value = description.slice(0, 160);
+          if (shortDesc) {
+            document.getElementById('prod-desc').value = shortDesc;
           }
-          if (image && image.url) {
-            document.getElementById('prod-image-url').value = image.url;
-            document.getElementById('prod-preview-img').src = image.url;
-            document.getElementById('prod-preview-wrap').classList.remove('hidden');
-          }
-          statusEl.textContent = 'Dados carregados! Confira e ajuste se precisar.';
+
+          statusEl.textContent = 'Título e descrição carregados!';
           statusEl.className = 'text-[11px] text-emerald-600 mt-1';
         } else {
           throw new Error('Sem dados');
